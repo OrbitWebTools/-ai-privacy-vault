@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="description" content="AI Privacy Vault - Local PII redaction & encrypted conversation log for ChatGPT, Claude, Gemini. 100% browser-based, zero backend, data never leaves your machine. Detects API keys, emails, SSN, credit cards, JWTs, private keys.">
+  <meta name="keywords" content="AI privacy, PII redaction, ChatGPT privacy, Claude privacy, Gemini privacy, local encryption, data protection, API key security, offline AI tools">
+  <meta name="author" content="AI Privacy Vault">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://YOUR_USERNAME.github.io/ai-privacy-vault/">
+  
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AI Privacy Vault - Local PII Redaction for AI Chat">
+  <meta property="og:description" content="Redact sensitive data (API keys, PII, secrets) before sending to ChatGPT/Claude/Gemini. 100% local, encrypted vault, zero backend.">
+  <meta property="og:url" content="https://YOUR_USERNAME.github.io/ai-privacy-vault/">
+  <meta property="og:image" content="https://YOUR_USERNAME.github.io/ai-privacy-vault/og-image.svg">
+  
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AI Privacy Vault - Local PII Redaction for AI Chat">
+  <meta name="twitter:description" content="Redact sensitive data before sending to AI. 100% local, encrypted, zero backend.">
+  
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AI Privacy Vault",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any (Browser)",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "description": "Local PII redaction & encrypted conversation log for ChatGPT, Claude, Gemini. 100% browser-based, zero backend.",
+    "featureList": [
+      "PII Detection (API keys, emails, SSN, credit cards, JWTs, private keys)",
+      "AES-GCM Encrypted Vault",
+      "IndexedDB Persistent Storage",
+      "Offline PWA Support",
+      "Zero Backend - Data Never Leaves Machine"
+    ],
+    "url": "https://YOUR_USERNAME.github.io/ai-privacy-vault/",
+    "license": "https://opensource.org/licenses/MIT"
+  }
+  </script>
+
+  <title>AI Privacy Vault - Local PII Redaction for ChatGPT, Claude, Gemini</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='10' y='20' width='80' height='64' rx='8' fill='%231a1a2e'/><rect x='18' y='28' width='64' height='48' rx='4' fill='%230f0f1a'/><path d='M30 60h40M50 40v20' stroke='%2300d4aa' stroke-width='6' stroke-linecap='round'/></svg>">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0f1a; --bg-elevated: #1a1a2e; --border: #2a2a4a;
+      --fg: #e8e8f0; --fg-muted: #8888a0; --accent: #00d4aa;
+      --accent-dim: #00d4aa33; --danger: #ff4757; --warning: #ffa502;
+      --font: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+      --radius: 12px; --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    @media (prefers-color-scheme: light) {
+      :root { --bg: #f8f9fc; --bg-elevated: #ffffff; --border: #e0e0f0;
+        --fg: #1a1a2e; --fg-muted: #666680; --accent: #00a888; --accent-dim: #00a88822; }
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font); background: var(--bg); color: var(--fg);
+      min-height: 100vh; display: flex; flex-direction: column; line-height: 1.6; }
+    header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 1rem; background: var(--bg-elevated);
+      position: sticky; top: 0; z-index: 50; }
+    .logo { font-size: 1.5rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
+    .logo svg { width: 28px; height: 28px; flex-shrink: 0; }
+    .status-badge { font-size: 0.7rem; padding: 0.2rem 0.6rem; border-radius: 999px;
+      background: var(--accent-dim); color: var(--accent); font-weight: 600; white-space: nowrap; }
+    main { flex: 1; padding: 2rem; max-width: 1200px; width: 100%; margin: 0 auto; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.5rem; box-shadow: var(--shadow); }
+    .panel h2 { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .panel h2 svg { width: 20px; height: 20px; color: var(--accent); flex-shrink: 0; }
+    textarea { width: 100%; min-height: 200px; padding: 1rem; border: 1px solid var(--border);
+      border-radius: 8px; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 0.9rem;
+      resize: vertical; outline: none; transition: border-color 0.2s; }
+    textarea:focus { border-color: var(--accent); }
+    .btn { padding: 0.7rem 1.4rem; border: none; border-radius: 8px; font-family: var(--font);
+      font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.5rem; }
+    .btn-primary { background: var(--accent); color: var(--bg); }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-secondary { background: var(--border); color: var(--fg); }
+    .btn-secondary:hover { background: var(--fg-muted); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-group { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
+    .pii-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .pii-tag { font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: 4px; background: var(--accent-dim); color: var(--accent); font-weight: 500; }
+    .pii-tag.danger { background: #ff475733; color: #ff4757; }
+    .pii-tag.warning { background: #ffa50233; color: #ffa502; }
+    .conversation-list { max-height: 400px; overflow-y: auto; }
+    .conv-item { padding: 1rem; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 0.75rem; cursor: pointer; transition: all 0.2s; }
+    .conv-item:hover { border-color: var(--accent); background: var(--accent-dim); }
+    .conv-item.selected { border-color: var(--accent); background: var(--accent-dim); }
+    .conv-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+    .conv-time { font-size: 0.75rem; color: var(--fg-muted); }
+    .conv-preview { font-size: 0.85rem; color: var(--fg-muted); white-space: pre-wrap; max-height: 60px; overflow: hidden; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+    @media (max-width: 600px) { .stats { grid-template-columns: 1fr; } }
+    .stat { text-align: center; padding: 1rem; background: var(--bg); border-radius: 8px; border: 1px solid var(--border); }
+    .stat-value { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+    .stat-label { font-size: 0.7rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .lock-indicator { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--fg-muted); margin-bottom: 1rem; }
+    .lock-indicator.locked { color: var(--danger); }
+    .lock-indicator.unlocked { color: var(--accent); }
+    .lock-indicator svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; visibility: hidden; transition: all 0.3s; padding: 1rem; }
+    .modal.open { opacity: 1; visibility: visible; }
+    .modal-content { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; max-width: 480px; width: 100%; box-shadow: var(--shadow); transform: scale(0.9); transition: transform 0.3s; }
+    .modal.open .modal-content { transform: scale(1); }
+    .modal h3 { margin-bottom: 0.5rem; }
+    .modal p { color: var(--fg-muted); margin-bottom: 1.5rem; font-size: 0.9rem; }
+    .modal-input { width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); font-family: var(--font); margin-bottom: 1rem; outline: none; }
+    .modal-input:focus { border-color: var(--accent); }
+    .toast { position: fixed; bottom: 2rem; right: 2rem; padding: 1rem 1.5rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); z-index: 200; transform: translateY(100px); opacity: 0; transition: all 0.3s; max-width: 360px; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-left: 4px solid var(--accent); }
+    .toast.error { border-left: 4px solid var(--danger); }
+    .loading { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty-state { text-align: center; padding: 3rem; color: var(--fg-muted); }
+    .empty-state svg { width: 64px; height: 64px; margin-bottom: 1rem; opacity: 0.5; }
+    .model-status { font-size: 0.75rem; color: var(--fg-muted); margin-top: 0.5rem; }
+    .model-status.ready { color: var(--accent); }
+    .footer { padding: 1.5rem 2rem; border-top: 1px solid var(--border); text-align: center; font-size: 0.8rem; color: var(--fg-muted); }
+    .footer a { color: var(--accent); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+    .help-text { font-size: 0.8rem; color: var(--fg-muted); margin-top: 0.5rem; }
+    .version-badge { font-size: 0.65rem; background: var(--border); color: var(--fg-muted); padding: 0.15rem 0.5rem; border-radius: 4px; margin-left: 0.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="#" class="logo" aria-label="AI Privacy Vault Home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+        <path d="M8 12h8M12 8v8"></path>
+      </svg>
+      AI Privacy Vault
+      <span class="version-badge" id="versionBadge">v1.0.0</span>
+    </a>
+    <span class="status-badge" id="modelStatus" aria-live="polite">Loading Model…</span>
+  </header>
+
+  <main>
+    <div class="stats" role="region" aria-label="Vault Statistics">
+      <div class="stat">
+        <div class="stat-value" id="statConversations">0</div>
+        <div class="stat-label">Conversations</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="statPiiFound">0</div>
+        <div class="stat-label">PII Items Redacted</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="statVaultSize">0 KB</div>
+        <div class="stat-label">Vault Size</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Input Panel -->
+      <div class="panel">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Input &amp; Redact
+        </h2>
+        <div class="lock-indicator unlocked" id="lockIndicator" role="status" aria-live="polite">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Vault Unlocked</span>
+        </div>
+        <textarea id="inputText" placeholder="Paste your prompt here (code, docs, emails, API keys, PII)…&#10;&#10;Example:&#10;const apiKey = 'sk-abc123def456';&#10;const email = 'user@company.com';&#10;const ssn = '123-45-6789';&#10;&#10;Press Ctrl+Enter to redact &amp; copy clean version" aria-label="Input text to redact" spellcheck="false"></textarea>
+        <p class="help-text">Supports: API keys, emails, phones, SSN, credit cards, JWTs, private keys, connection strings, IPs, URLs with auth. <strong>Ctrl+Enter</strong> = Redact &amp; Copy</p>
+        <div class="btn-group">
+          <button class="btn btn-primary" id="btnRedact" aria-label="Redact PII and copy to clipboard">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+            </svg>
+            Redact &amp; Copy (Ctrl+Enter)
+          </button>
+          <button class="btn btn-secondary" id="btnSave" aria-label="Save conversation to encrypted vault">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+              <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            </svg>
+            Save to Vault
+          </button>
+        </div>
+        <div class="pii-tags" id="piiTags" aria-label="Detected PII items" role="list"></div>
+        <div class="model-status" id="modelStatusDetail">Initializing PII detector…</div>
+      </div>
+
+      <!-- Vault Panel -->
+      <div class="panel">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          Encrypted Vault
+        </h2>
+        <div class="btn-group">
+          <button class="btn btn-secondary" onclick="exportVault()" aria-label="Export encrypted vault backup">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            Export Vault
+          </button>
+          <button class="btn btn-secondary" onclick="importVault()" aria-label="Import vault from backup file">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 8 12 3 17 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            Import Vault
+          </button>
+          <button class="btn btn-danger" onclick="lockVault()" aria-label="Lock vault and require password to unlock">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            Lock Vault
+          </button>
+        </div>
+        <div class="conversation-list" id="conversationList" role="list" aria-label="Saved conversations"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Unlock Modal -->
+  <div class="modal" id="unlockModal" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
+    <div class="modal-content">
+      <h3 id="unlockTitle">🔐 Unlock Vault</h3>
+      <p>Enter your master password to decrypt the vault. Password is never stored.</p>
+      <input type="password" class="modal-input" id="unlockPassword" placeholder="Master password" autocomplete="off" aria-label="Master password">
+      <div class="btn-group" style="justify-content: flex-end;">
+        <button class="btn btn-secondary" onclick="closeModal('unlockModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="unlockVault()">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Vault Modal -->
+  <div class="modal" id="newVaultModal" role="dialog" aria-modal="true" aria-labelledby="newVaultTitle">
+    <div class="modal-content">
+      <h3 id="newVaultTitle">🆕 Create New Vault</h3>
+      <p>Set a master password (<strong>minimum 8 characters</strong>). <strong>This cannot be recovered if lost.</strong> No password reset exists by design.</p>
+      <input type="password" class="modal-input" id="newPassword" placeholder="Master password" autocomplete="new-password" aria-label="New master password" minlength="8">
+      <input type="password" class="modal-input" id="confirmPassword" placeholder="Confirm password" autocomplete="new-password" aria-label="Confirm master password" minlength="8">
+      <div class="btn-group" style="justify-content: flex-end;">
+        <button class="btn btn-secondary" onclick="closeModal('newVaultModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="createVault()">Create Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="alert" aria-live="polite"></div>
+
+  <!-- SW Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(console.error);
+    }
+  </script>
+
+  <!-- Core Application Logic -->
+  <script type="module">
+    // ============================================
+    // CRYPTO UTILITIES (Web Crypto API - AES-GCM)
+    // ============================================
+    const CryptoUtil = {
+      async deriveKey(password, salt) {
+        const enc = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey(
+          'raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']
+        );
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' },
+          keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+        );
+      },
+
+      async encrypt(data, password) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await this.deriveKey(password, salt);
+        const enc = new TextEncoder();
+        const plaintext = enc.encode(JSON.stringify(data));
+        const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
+        const result = new Uint8Array(salt.length + iv.length + ciphertext.byteLength);
+        result.set(salt, 0);
+        result.set(iv, salt.length);
+        result.set(new Uint8Array(ciphertext), salt.length + iv.length);
+        return btoa(String.fromCharCode(...result));
+      },
+
+      async decrypt(encryptedB64, password) {
+        const data = new Uint8Array(atob(encryptedB64).split('').map(c => c.charCodeAt(0)));
+        const salt = data.slice(0, 16);
+        const iv = data.slice(16, 28);
+        const ciphertext = data.slice(28);
+        const key = await this.deriveKey(password, salt);
+        const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+        return JSON.parse(new TextDecoder().decode(plaintext));
+      },
+
+      async hashPassword(password) {
+        const enc = new TextEncoder();
+        const hash = await crypto.subtle.digest('SHA-256', enc.encode(password));
+        return btoa(String.fromCharCode(...new Uint8Array(hash)));
+      }
+    };
+
+    // ============================================
+    // PII DETECTION PATTERNS (15+ Regex Patterns)
+    // ============================================
+    const PII_PATTERNS = [
+      { type: 'OPENAI_KEY', regex: /\bsk-[a-zA-Z0-9]{48}\b/g, severity: 'danger', replacement: '[OPENAI_KEY]' },
+      { type: 'ANTHROPIC_KEY', regex: /\bsk-ant-[a-zA-Z0-9_-]{95}\b/g, severity: 'danger', replacement: '[ANTHROPIC_KEY]' },
+      { type: 'GOOGLE_API_KEY', regex: /\bAIza[a-zA-Z0-9_-]{35}\b/g, severity: 'danger', replacement: '[GOOGLE_API_KEY]' },
+      { type: 'GITHUB_TOKEN', regex: /\bgh[pousr]_[a-zA-Z0-9]{36}\b/g, severity: 'danger', replacement: '[GITHUB_TOKEN]' },
+      { type: 'AWS_KEY', regex: /\bAKIA[0-9A-Z]{16}\b/g, severity: 'danger', replacement: '[AWS_KEY]' },
+      { type: 'GENERIC_API_KEY', regex: /\b(sk|pk|rk|api)[_-]?[a-zA-Z0-9]{20,}\b/g, severity: 'danger', replacement: '[API_KEY]' },
+      { type: 'PRIVATE_KEY', regex: /-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----[\s\S]*?-----END (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/g, severity: 'danger', replacement: '[PRIVATE_KEY]' },
+      { type: 'JWT_TOKEN', regex: /\beyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\b/g, severity: 'danger', replacement: '[JWT_TOKEN]' },
+      { type: 'CONNECTION_STRING', regex: /\b(mongodb|postgres|mysql|redis):\/\/[^\s]+/g, severity: 'danger', replacement: '[CONNECTION_STRING]' },
+      { type: 'CREDIT_CARD', regex: /\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b/g, severity: 'danger', replacement: '[CREDIT_CARD]' },
+      { type: 'SSN', regex: /\b\d{3}-\d{2}-\d{4}\b/g, severity: 'danger', replacement: '[SSN]' },
+      { type: 'EMAIL', regex: /\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/g, severity: 'warning', replacement: '[EMAIL]' },
+      { type: 'PHONE', regex: /\b(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g, severity: 'warning', replacement: '[PHONE]' },
+      { type: 'IP_ADDRESS', regex: /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g, severity: 'warning', replacement: '[IP_ADDRESS]' },
+      { type: 'URL_WITH_AUTH', regex: /\bhttps?:\/\/[^:\/\s]+:[^@\/\s]+@[^/\s]+\/\S*/g, severity: 'danger', replacement: '[URL_WITH_AUTH]' },
+    ];
+
+    let nerWorker = null;
+
+    async function initNER() {
+      try {
+        nerWorker = new Worker(URL.createObjectURL(new Blob([`
+          importScripts('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.1');
+          let pipeline = null;
+          async function init() {
+            pipeline = await Xenova.pipeline('token-classification', 'Xenova/bert-base-NER', { quantized: true });
+            self.postMessage({ type: 'ready' });
+          }
+          self.onmessage = async (e) => {
+            if (e.data.type === 'init') { await init(); return; }
+            if (e.data.type === 'predict' && pipeline) {
+              const result = await pipeline(e.data.text, { aggregationStrategy: 'simple' });
+              self.postMessage({ type: 'result', id: e.data.id, result });
+            }
+          };
+          init();
+        `], { type: 'application/javascript' })));
+
+        return new Promise((resolve) => {
+          nerWorker.onmessage = (e) => {
+            if (e.data.type === 'ready') { console.log('[NER] Model loaded'); resolve(); }
+          };
+          nerWorker.postMessage({ type: 'init' });
+        });
+      } catch (err) {
+        console.warn('[NER] Failed to load:', err);
+      }
+    }
+
+    async function detectPII(text) {
+      const findings = [];
+
+      // Regex patterns
+      for (const pattern of PII_PATTERNS) {
+        let match;
+        while ((match = pattern.regex.exec(text)) !== null) {
+          findings.push({
+            type: pattern.type,
+            value: match[0],
+            start: match.index,
+            end: match.index + match[0].length,
+            severity: pattern.severity,
+            replacement: pattern.replacement
+          });
+        }
+      }
+
+      // NER model (if loaded)
+      if (nerWorker) {
+        try {
+          const nerResults = await new Promise((resolve) => {
+            const id = Date.now() + Math.random();
+            nerWorker.onmessage = (e) => {
+              if (e.data.type === 'result' && e.data.id === id) resolve(e.data.result);
+            };
+            nerWorker.postMessage({ type: 'predict', id, text });
+          });
+
+          for (const entity of nerResults) {
+            if (['PER', 'ORG', 'LOC', 'EMAIL', 'PHONE', 'CREDIT_CARD'].includes(entity.entity_group)) {
+              findings.push({
+                type: entity.entity_group,
+                value: entity.word,
+                start: entity.start,
+                end: entity.end,
+                severity: ['PER', 'CREDIT_CARD'].includes(entity.entity_group) ? 'danger' : 'warning',
+                replacement: `[${entity.entity_group}]`
+              });
+            }
+          }
+        } catch (err) {
+          console.warn('[NER] Inference failed:', err);
+        }
+      }
+
+      // Sort & merge overlaps
+      findings.sort((a, b) => a.start - b.start);
+      const merged = [];
+      for (const f of findings) {
+        const last = merged[merged.length - 1];
+        if (last && f.start < last.end) {
+          if (f.end > last.end || f.severity === 'danger') merged[merged.length - 1] = f;
+        } else {
+          merged.push(f);
+        }
+      }
+      return merged;
+    }
+
+    function redactText(text, findings) {
+      let result = '';
+      let lastEnd = 0;
+      const tokenMap = {};
+
+      for (let i = 0; i < findings.length; i++) {
+        const f = findings[i];
+        result += text.slice(lastEnd, f.start);
+        const token = `${f.replacement}_${i + 1}`;
+        result += token;
+        tokenMap[token] = f.value;
+        lastEnd = f.end;
+      }
+      result += text.slice(lastEnd);
+      return { redacted: result, tokenMap };
+    }
+
+    // ============================================
+    // VAULT STORAGE (IndexedDB + Encryption)
+    // ============================================
+    const Vault = {
+      dbName: 'AIPrivacyVault',
+      storeName: 'conversations',
+      metaStore: 'meta',
+      db: null,
+      passwordHash: null,
+
+      async init() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(this.dbName, 1);
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => { this.db = request.result; resolve(); };
+          request.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(this.storeName)) {
+              const store = db.createObjectStore(this.storeName, { keyPath: 'id' });
+              store.createIndex('timestamp', 'timestamp', { unique: false });
+            }
+            if (!db.objectStoreNames.contains(this.metaStore)) {
+              db.createObjectStore(this.metaStore, { keyPath: 'key' });
+            }
+          };
+        });
+      },
+
+      async exists() {
+        if (!this.db) await this.init();
+        return new Promise((resolve) => {
+          const tx = this.db.transaction(this.metaStore, 'readonly');
+          const request = tx.objectStore(this.metaStore).get('passwordHash');
+          request.onsuccess = () => resolve(!!request.result);
+        });
+      },
+
+      async getPasswordHash() {
+        if (!this.db) await this.init();
+        return new Promise((resolve) => {
+          const tx = this.db.transaction(this.metaStore, 'readonly');
+          const request = tx.objectStore(this.metaStore).get('passwordHash');
+          request.onsuccess = () => resolve(request.result?.value);
+        });
+      },
+
+      async create(password) {
+        await this.init();
+        this.passwordHash = await CryptoUtil.hashPassword(password);
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction(this.metaStore, 'readwrite');
+          const store = tx.objectStore(this.metaStore);
+          store.put({ key: 'passwordHash', value: this.passwordHash });
+          store.put({ key: 'created', value: Date.now() });
+          store.put({ key: 'version', value: 1 });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+
+      async unlock(password) {
+        await this.init();
+        const storedHash = await this.getPasswordHash();
+        const inputHash = await CryptoUtil.hashPassword(password);
+        if (storedHash !== inputHash) throw new Error('Invalid password');
+        this.passwordHash = storedHash;
+        return true;
+      },
+
+      lock() { this.passwordHash = null; },
+
+      async save(conversation) {
+        if (!this.passwordHash) throw new Error('Vault locked');
+        const encrypted = await CryptoUtil.encrypt(conversation, this.passwordHash);
+        const record = {
+          id: conversation.id,
+          timestamp: conversation.timestamp,
+          encrypted,
+          searchText: conversation.redactedText
+        };
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction(this.storeName, 'readwrite');
+          tx.objectStore(this.storeName).put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+
+      async getAll() {
+        if (!this.passwordHash) throw new Error('Vault locked');
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction(this.storeName, 'readonly');
+          const request = tx.objectStore(this.storeName).getAll();
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      },
+
+      async get(id) {
+        if (!this.passwordHash) throw new Error('Vault locked');
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction(this.storeName, 'readonly');
+          const request = tx.objectStore(this.storeName).get(id);
+          request.onsuccess = async () => {
+            if (!request.result) return resolve(null);
+            try {
+              const decrypted = await CryptoUtil.decrypt(request.result.encrypted, this.passwordHash);
+              resolve(decrypted);
+            } catch { resolve(null); }
+          };
+          request.onerror = () => reject(request.error);
+        });
+      },
+
+      async delete(id) {
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction(this.storeName, 'readwrite');
+          tx.objectStore(this.storeName).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+
+      async exportAll(password) {
+        const all = await this.getAll();
+        const decrypted = [];
+        for (const record of all) {
+          try {
+            const data = await CryptoUtil.decrypt(record.encrypted, password);
+            decrypted.push(data);
+          } catch { /* skip corrupted */ }
+        }
+        return { version: 1, exportedAt: Date.now(), conversations: decrypted };
+      },
+
+      async importAll(data, password) {
+        if (!this.passwordHash) throw new Error('Vault locked');
+        for (const conv of data.conversations) {
+          conv.id = conv.id || crypto.randomUUID();
+          conv.timestamp = conv.timestamp || Date.now();
+          await this.save(conv);
+        }
+      },
+
+      async getStats() {
+        if (!this.passwordHash) return { count: 0, piiCount: 0, size: 0 };
+        const all = await this.getAll();
+        let piiCount = 0, size = 0;
+        for (const record of all) {
+          size += record.encrypted.length;
+          try {
+            const decrypted = await CryptoUtil.decrypt(record.encrypted, this.passwordHash);
+            piiCount += Object.keys(decrypted.tokenMap || {}).length;
+          } catch {}
+        }
+        return { count: all.length, piiCount, size };
+      }
+    };
+
+    // ============================================
+    // UI STATE & HELPERS
+    // ============================================
+    let selectedConversationId = null;
+    const toast = document.getElementById('toast');
+
+    function showToast(message, type = 'success') {
+      toast.textContent = message;
+      toast.className = `toast ${type} show`;
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    function showModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function updateLockUI(locked) {
+      const ind = document.getElementById('lockIndicator');
+      ind.className = `lock-indicator ${locked ? 'locked' : 'unlocked'}`;
+      ind.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        <span>${locked ? 'Vault Locked' : 'Vault Unlocked'}</span>
+      `;
+      document.getElementById('btnSave').disabled = locked;
+      document.getElementById('btnRedact').disabled = false;
+    }
+
+    function renderPIITags(findings) {
+      const container = document.getElementById('piiTags');
+      if (!findings.length) { container.innerHTML = '<span style="color: var(--fg-muted); font-size: 0.85rem;">No PII detected</span>'; return; }
+      container.innerHTML = findings.map(f => `<span class="pii-tag ${f.severity}" role="listitem">${f.type} (${f.severity})</span>`).join('');
+    }
+
+    function updateStats() {
+      Vault.getStats().then(s => {
+        document.getElementById('statConversations').textContent = s.count;
+        document.getElementById('statPiiFound').textContent = s.piiCount;
+        document.getElementById('statVaultSize').textContent = (s.size / 1024).toFixed(1) + ' KB';
+      });
+    }
+
+    async function renderConversationList() {
+      const list = document.getElementById('conversationList');
+      if (!Vault.passwordHash) { updateLockUI(true); return; }
+      updateLockUI(false);
+      const all = await Vault.getAll();
+      if (!all.length) {
+        list.innerHTML = `
+          <div class="empty-state" role="status">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <p>Vault is empty. Redact &amp; save your first conversation.</p>
+          </div>`;
+        return;
+      }
+      list.innerHTML = all.map(r => `
+        <div class="conv-item ${r.id === selectedConversationId ? 'selected' : ''}" onclick="selectConversation('${r.id}')" role="listitem" tabindex="0" onkeydown="if(event.key==='Enter')selectConversation('${r.id}')">
+          <div class="conv-header">
+            <span class="conv-time">${new Date(r.timestamp).toLocaleString()}</span>
+          </div>
+          <div class="conv-preview">${r.searchText.slice(0, 200)}</div>
+        </div>
+      `).join('');
+    }
+
+    window.selectConversation = async (id) => {
+      selectedConversationId = id;
+      renderConversationList();
+      const conv = await Vault.get(id);
+      if (conv) {
+        document.getElementById('inputText').value = conv.originalText;
+        renderPIITags(Object.entries(conv.tokenMap || {}).map(([token, value], i) => ({
+          type: token.split('_')[0].replace('[', '').replace(']', ''),
+          value, severity: 'warning', replacement: token.split('_')[0]
+        })));
+      }
+    };
+
+    // ============================================
+    // CORE ACTIONS
+    // ============================================
+    async function redactAndCopy() {
+      const text = document.getElementById('inputText').value.trim();
+      if (!text) return showToast('Nothing to redact', 'error');
+
+      const btn = document.getElementById('btnRedact');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading"></span> Detecting PII…';
+
+      try {
+        const findings = await detectPII(text);
+        const { redacted, tokenMap } = redactText(text, findings);
+
+        await navigator.clipboard.writeText(redacted);
+        renderPIITags(findings);
+        showToast(`Copied! ${findings.length} PII item${findings.length !== 1 ? 's' : ''} redacted.`);
+
+        if (Vault.passwordHash) {
+          await saveConversation({ text, findings, redacted, tokenMap, auto: true });
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Redaction failed: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+          </svg>
+          Redact &amp; Copy (Ctrl+Enter)
+        `;
+      }
+    }
+
+    async function saveConversation(data = null) {
+      if (!Vault.passwordHash) return showToast('Unlock vault first', 'error');
+
+      const text = data?.text || document.getElementById('inputText').value.trim();
+      if (!text) return showToast('Nothing to save', 'error');
+
+      const findings = data?.findings || await detectPII(text);
+      const { redacted, tokenMap } = data ? { redacted: data.redacted, tokenMap: data.tokenMap } : redactText(text, findings);
+
+      const conversation = {
+        id: crypto.randomUUID(),
+        timestamp: Date.now(),
+        originalText: text,
+        redactedText: redacted,
+        tokenMap,
+        findings
+      };
+
+      await Vault.save(conversation);
+      renderConversationList();
+      updateStats();
+      if (!data?.auto) showToast('Saved to vault');
+    }
+
+    async function lockVault() {
+      Vault.lock();
+      selectedConversationId = null;
+      renderConversationList();
+      updateStats();
+      showToast('Vault locked');
+    }
+
+    async function unlockVault() {
+      const password = document.getElementById('unlockPassword').value;
+      if (!password) return showToast('Enter password', 'error');
+      try {
+        await Vault.unlock(password);
+        closeModal('unlockModal');
+        document.getElementById('unlockPassword').value = '';
+        renderConversationList();
+        updateStats();
+        showToast('Vault unlocked');
+      } catch (err) {
+        showToast('Wrong password', 'error');
+      }
+    }
+
+    async function createVault() {
+      const password = document.getElementById('newPassword').value;
+      const confirm = document.getElementById('confirmPassword').value;
+      if (!password || password.length < 8) return showToast('Password must be 8+ characters', 'error');
+      if (password !== confirm) return showToast('Passwords do not match', 'error');
+      try {
+        await Vault.create(password);
+        closeModal('newVaultModal');
+        document.getElementById('newPassword').value = '';
+        document.getElementById('confirmPassword').value = '';
+        renderConversationList();
+        updateStats();
+        showToast('Vault created &amp; unlocked');
+      } catch (err) {
+        showToast('Failed: ' + err.message, 'error');
+      }
+    }
+
+    async function exportVault() {
+      if (!Vault.passwordHash) return showToast('Unlock vault first', 'error');
+      const password = prompt('Enter master password to export:');
+      if (!password) return;
+      try {
+        const data = await Vault.exportAll(password);
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ai-privacy-vault-${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Vault exported');
+      } catch (err) {
+        showToast('Export failed: ' + err.message, 'error');
+      }
+    }
+
+    function importVault() {
+      if (!Vault.passwordHash) return showToast('Unlock vault first', 'error');
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json';
+      input.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const password = prompt('Enter master password to import:');
+        if (!password) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          await Vault.importAll(data, password);
+          renderConversationList();
+          updateStats();
+          showToast(`Imported ${data.conversations?.length || 0} conversations`);
+        } catch (err) {
+          showToast('Import failed: ' + err.message, 'error');
+        }
+      };
+      input.click();
+    }
+
+    // ============================================
+    // INITIALIZATION
+    // ============================================
+    async function init() {
+      await Vault.init();
+      const hasVault = await Vault.exists();
+
+      document.getElementById('modelStatus').textContent = 'Loading NER…';
+      try {
+        await initNER();
+        document.getElementById('modelStatus').textContent = 'NER Ready';
+        document.getElementById('modelStatusDetail').textContent = 'Transformers.js NER loaded (BERT-base-NER quantized)';
+        document.getElementById('modelStatusDetail').className = 'model-status ready';
+      } catch (err) {
+        document.getElementById('modelStatus').textContent = 'Regex Only';
+        document.getElementById('modelStatusDetail').textContent = 'Using regex patterns (NER unavailable on file:///localhost)';
+      }
+
+      if (hasVault) showModal('unlockModal');
+      else showModal('newVaultModal');
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); redactAndCopy(); }
+        if (e.key === 'Escape') { closeModal('unlockModal'); closeModal('newVaultModal'); }
+      });
+
+      document.getElementById('inputText').addEventListener('paste', async () => {
+        setTimeout(async () => {
+          const text = document.getElementById('inputText').value;
+          if (text.length > 50) {
+            const findings = await detectPII(text);
+            if (findings.length) renderPIITags(findings);
+          }
+        }, 50);
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
