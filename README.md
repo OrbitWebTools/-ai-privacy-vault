@@ -32,10 +32,3 @@ Every day, developers and professionals paste **sensitive data** into AI chat in
 | **📱 PWA Ready** | Installable, offline via Service Worker |
 | **⌨️ Shortcuts** | `Ctrl+Enter` = redact & copy, `Esc` = close modals |
 
-## 🚀 Quick Start
-
-### Deploy Free (30 seconds)
-```bash
-# 1. Fork this repo
-# 2. Settings → Pages → Deploy from main branch
-# 3. Visit: https://yourusername.github.io/ai-privacy-vault/
