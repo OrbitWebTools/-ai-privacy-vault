@@ -17,10 +17,21 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(request.url);
   if (request.method !== 'GET') return;
 
+  // External origins (transformers.js, models) - network first
   if (EXTERNAL_ORIGINS.some(o => url.origin === o)) {
-    e.respondWith(fetch(request).then(r => { if (r.ok) caches.open(CACHE_NAME).then(c => c.put(request, r.clone())); return r; }).catch(() => caches.match(request)));
+    e.respondWith(
+      fetch(request)
+        .then(r => { if (r.ok) caches.open(CACHE_NAME).then(c => c.put(request, r.clone())); return r; })
+        .catch(() => caches.match(request))
+    );
     return;
   }
 
-  e.respondWith(caches.match(request).then(cached => cached || fetch(request).then(r => { if (r.ok) caches.open(CACHE_NAME).then(c => c.put(request, r.clone())); return r; })));
+  // Static assets - cache first
+  e.respondWith(
+    caches.match(request).then(cached => cached || fetch(request).then(r => {
+      if (r.ok) caches.open(CACHE_NAME).then(c => c.put(request, r.clone()));
+      return r;
+    }))
+  );
 });
