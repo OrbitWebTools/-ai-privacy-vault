@@ -8,14 +8,14 @@
   <meta name="keywords" content="AI privacy, PII redaction, ChatGPT privacy, Claude privacy, Gemini privacy, local encryption, data protection, API key security, offline AI tools">
   <meta name="author" content="AI Privacy Vault">
   <meta name="robots" content="index, follow">
-  <link rel="canonical" href="https://YOUR_USERNAME.github.io/ai-privacy-vault/">
+  <link rel="canonical" href="https://orbitwebtools.github.io/-ai-privacy-vault/">
   
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="AI Privacy Vault - Local PII Redaction for AI Chat">
   <meta property="og:description" content="Redact sensitive data (API keys, PII, secrets) before sending to ChatGPT/Claude/Gemini. 100% local, encrypted vault, zero backend.">
-  <meta property="og:url" content="https://YOUR_USERNAME.github.io/ai-privacy-vault/">
-  <meta property="og:image" content="https://YOUR_USERNAME.github.io/ai-privacy-vault/og-image.svg">
+  <meta property="og:url" content="https://orbitwebtools.github.io/-ai-privacy-vault/">
+  <meta property="og:image" content="https://orbitwebtools.github.io/-ai-privacy-vault/og-image.svg">
   
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
@@ -39,7 +39,7 @@
       "Offline PWA Support",
       "Zero Backend - Data Never Leaves Machine"
     ],
-    "url": "https://YOUR_USERNAME.github.io/ai-privacy-vault/",
+    "url": "https://orbitwebtools.github.io/-ai-privacy-vault/",
     "license": "https://opensource.org/licenses/MIT"
   }
   </script>
@@ -352,38 +352,60 @@
 
     async function initNER() {
       try {
-        nerWorker = new Worker(URL.createObjectURL(new Blob([`
-          importScripts('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.1');
+        // Use a more reliable approach for GitHub Pages - load transformers via module script
+        const workerCode = `
           let pipeline = null;
           async function init() {
-            pipeline = await Xenova.pipeline('token-classification', 'Xenova/bert-base-NER', { quantized: true });
-            self.postMessage({ type: 'ready' });
+            try {
+              const { pipeline: pipe } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.1');
+              pipeline = await pipe('token-classification', 'Xenova/bert-base-NER', { quantized: true });
+              self.postMessage({ type: 'ready' });
+            } catch (err) {
+              self.postMessage({ type: 'error', error: err.message });
+            }
           }
           self.onmessage = async (e) => {
             if (e.data.type === 'init') { await init(); return; }
             if (e.data.type === 'predict' && pipeline) {
-              const result = await pipeline(e.data.text, { aggregationStrategy: 'simple' });
-              self.postMessage({ type: 'result', id: e.data.id, result });
+              try {
+                const result = await pipeline(e.data.text, { aggregationStrategy: 'simple' });
+                self.postMessage({ type: 'result', id: e.data.id, result });
+              } catch (err) {
+                self.postMessage({ type: 'error', id: e.data.id, error: err.message });
+              }
             }
           };
           init();
-        `], { type: 'application/javascript' })));
+        `;
+        
+        nerWorker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' })));
 
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error('NER init timeout')), 30000);
           nerWorker.onmessage = (e) => {
-            if (e.data.type === 'ready') { console.log('[NER] Model loaded'); resolve(); }
+            if (e.data.type === 'ready') { 
+              clearTimeout(timeout);
+              console.log('[NER] Model loaded'); 
+              resolve(); 
+            }
+            if (e.data.type === 'error') {
+              clearTimeout(timeout);
+              console.warn('[NER] Error:', e.data.error);
+              reject(new Error(e.data.error));
+            }
           };
           nerWorker.postMessage({ type: 'init' });
         });
       } catch (err) {
-        console.warn('[NER] Failed to load:', err);
+        console.warn('[NER] Failed to init:', err);
+        throw err;
       }
     }
 
     async function detectPII(text) {
       const findings = [];
 
-      // Regex patterns
+      // Regex patterns (always work)
       for (const pattern of PII_PATTERNS) {
         let match;
         while ((match = pattern.regex.exec(text)) !== null) {
@@ -401,12 +423,26 @@
       // NER model (if loaded)
       if (nerWorker) {
         try {
-          const nerResults = await new Promise((resolve) => {
+          const nerResults = await new Promise((resolve, reject) => {
             const id = Date.now() + Math.random();
-            nerWorker.onmessage = (e) => {
-              if (e.data.type === 'result' && e.data.id === id) resolve(e.data.result);
+            const handler = (e) => {
+              if (e.data.type === 'result' && e.data.id === id) {
+                nerWorker.removeEventListener('message', handler);
+                resolve(e.data.result);
+              }
+              if (e.data.type === 'error' && e.data.id === id) {
+                nerWorker.removeEventListener('message', handler);
+                reject(new Error(e.data.error));
+              }
             };
+            nerWorker.addEventListener('message', handler);
             nerWorker.postMessage({ type: 'predict', id, text });
+            
+            // Timeout fallback
+            setTimeout(() => {
+              nerWorker.removeEventListener('message', handler);
+              reject(new Error('NER timeout'));
+            }, 10000);
           });
 
           for (const entity of nerResults) {
@@ -857,7 +893,7 @@
         document.getElementById('modelStatusDetail').className = 'model-status ready';
       } catch (err) {
         document.getElementById('modelStatus').textContent = 'Regex Only';
-        document.getElementById('modelStatusDetail').textContent = 'Using regex patterns (NER unavailable on file:///localhost)';
+        document.getElementById('modelStatusDetail').textContent = 'Using regex patterns (NER unavailable - check console)';
       }
 
       if (hasVault) showModal('unlockModal');
